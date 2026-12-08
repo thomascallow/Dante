@@ -1,0 +1,4 @@
+node_modules
+dist
+tmp-models
+.DS_Store
