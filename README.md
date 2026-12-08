@@ -3,6 +3,8 @@
 A browser roguelike: nine circles of Inferno
 Built with three.js and Vite, no game engine.
 
+Currently playable at https://thomascallow.github.io/Dante/ while we are in design and development.
+
 ## Run it
 
 Needs Node 20 or newer.
@@ -31,6 +33,6 @@ The models are still under development so I have included placeholders for now. 
 
 - `index.html`: the page and HUD
 - `src/depths/`: the game (rooms, enemies, bosses, items, realms, wizard, model loader)
-- `src/*.js`: particles, air and flame effects shared from the original project
+- `src/*.js`: particles, air and flame effects shared from original project
 - `src/depths/modelspec.js`: every model file name and required clip
 - `tools/`: model checker and stand-in generator
