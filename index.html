@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dante</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #0a0507; overflow: hidden; user-select: none; -webkit-user-select: none; }
+      body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; color: #f1d9a4; cursor: crosshair; }
+      #view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(8, 2, 6, 0.78) 100%); }
+      #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(120, 0, 10, 0) 40%, rgba(160, 0, 20, 0.8) 100%); transition: opacity 0.4s; }
+      #hurt.on { opacity: 1; transition: none; }
+      #fade { position: fixed; inset: 0; pointer-events: none; background: #050203; opacity: 0; }
+      body.menu #top, body.menu #mm, body.menu #lb, body.menu #fl { opacity: 0; }
+
+      #top { position: fixed; left: 2.6vh; top: 2.4vh; pointer-events: none; text-shadow: 0 0.2vh 1vh #000; }
+      #hearts { display: flex; flex-wrap: wrap; width: 36vh; gap: 0.2vh; }
+      .h { font-size: 4vh; line-height: 1; color: #3a1018; text-shadow: 0 0 0.6vh rgba(0, 0, 0, 0.8); }
+      .h.full { color: #e8303c; text-shadow: 0 0 1vh rgba(232, 48, 60, 0.6); }
+      .h.half { background: linear-gradient(90deg, #e8303c 50%, #3a1018 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .h.soul { color: #9ab8ff; text-shadow: 0 0 1vh rgba(150, 190, 255, 0.6); }
+      #stats { margin-top: 0.8vh; font-size: 1.5vh; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.75; line-height: 1.6; }
+
+      #fl { position: fixed; left: 50%; top: 2.2vh; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 0.2vh 1vh #000; }
+      #fl b { display: block; font-weight: normal; font-size: 2.2vh; letter-spacing: 0.4em; text-transform: uppercase; }
+      #fl i { font-size: 1.4vh; letter-spacing: 0.3em; opacity: 0.6; text-transform: uppercase; }
+
+      #mm { position: fixed; right: 2.4vh; top: 2.4vh; width: 20vh; height: 20vh; pointer-events: none; background: rgba(8, 3, 8, 0.55); border: 1px solid rgba(241, 217, 164, 0.3); }
+      #mm canvas { width: 100%; height: 100%; display: block; }
+
+      #lb { position: fixed; left: 2.6vh; bottom: 2.6vh; pointer-events: none; text-shadow: 0 0.2vh 1vh #000; }
+      #act { display: flex; align-items: center; gap: 1.4vh; margin-bottom: 1.6vh; opacity: 0; }
+      #act.on { opacity: 1; }
+      #act .ic { width: 6.4vh; height: 6.4vh; }
+      #act .nm { font-size: 1.7vh; letter-spacing: 0.22em; text-transform: uppercase; }
+      #act .cg { display: flex; gap: 0.4vh; margin-top: 0.8vh; }
+      #act .cg span { width: 2.2vh; height: 1.1vh; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3); }
+      #act .cg span.on { background: var(--col); box-shadow: 0 0 1vh var(--col); }
+      #act.ready .ic { filter: drop-shadow(0 0 1.4vh var(--col)); }
+      #act .k { font-size: 1.3vh; letter-spacing: 0.3em; opacity: 0.7; margin-top: 0.5vh; }
+      #items { display: flex; flex-wrap: wrap; gap: 0.7vh; width: 38vh; }
+      .ic { background: var(--col); position: relative; filter: drop-shadow(0 0 0.5vh var(--col)); }
+      .ic::before { content: ''; position: absolute; inset: 0.32vh; background: #140a14; clip-path: inherit; }
+      .ic b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--col); font-weight: normal; font-size: 1.4vh; z-index: 2; letter-spacing: 0; }
+      #items .ic, #sins .ic { width: 3.6vh; height: 3.6vh; }
+      #moon { display: flex; gap: 0.8vh; margin-top: 0.8vh; }
+      #moon span { font-size: 3.4vh; line-height: 1; color: #3a3650; }
+      #moon span.on { color: #ffe9a8; text-shadow: 0 0 1.2vh #ffd98a; }
+      #moon span.part { background: linear-gradient(0deg, #cfe0ff var(--p), #3a3650 var(--p)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      #sins { display: flex; gap: 0.7vh; margin-top: 1vh; }
+      #sins .ic { filter: drop-shadow(0 0 0.6vh var(--col)) saturate(0.8); }
+      #sins .ic::before { background: #2a0a10; }
+      #mode { position: fixed; right: 2.6vh; bottom: 2.6vh; font-size: 1.5vh; letter-spacing: 0.3em; color: #ff8a7a; text-transform: uppercase; pointer-events: none; opacity: 0.8; }
+      body.menu #mode { opacity: 0; }
+      .opt { display: inline-block; margin: 2.2vh 1.4vh 0; padding: 0.9vh 2vh; border: 0.2vh solid #6a5a60; font-size: 1.8vh; letter-spacing: 0.3em; text-transform: uppercase; cursor: pointer; color: #cdbfc0; }
+      .opt.on { border-color: #ffd98a; color: #ffd98a; background: rgba(255,217,138,0.08); }
+      .opt.heaven { border-color: #cfe4ff; color: #eaf3ff; }
+      #items .ic b { font-size: 1.2vh; }
+
+      #boss { position: fixed; left: 50%; bottom: 3.4vh; transform: translateX(-50%); width: 62vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.4s; text-shadow: 0 0.2vh 1vh #000; }
+      #boss.on { opacity: 1; }
+      #boss b { display: block; font-weight: normal; font-size: 1.8vh; letter-spacing: 0.4em; text-transform: uppercase; margin-bottom: 0.8vh; }
+      #bossbar { height: 1.4vh; background: rgba(10, 4, 12, 0.85); border: 1px solid rgba(255, 110, 90, 0.6); }
+      #bosshp { height: 100%; width: 100%; background: linear-gradient(90deg, #5a0a14, #e0402a); }
+      #bosshp.shield { background: linear-gradient(90deg, #4a3a70, #a88aff); }
+
+      #tip { position: fixed; left: 50%; bottom: 14vh; transform: translateX(-50%); width: 56vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; padding: 1.6vh 2vh; background: rgba(10, 4, 14, 0.82); border: 1px solid var(--col, #f1d9a4); text-shadow: 0 0.2vh 0.6vh #000; }
+      #tip.on { opacity: 1; }
+      #tip b { display: block; font-weight: normal; font-size: 2.6vh; letter-spacing: 0.14em; text-transform: uppercase; color: var(--col, #f1d9a4); }
+      #tip span { display: block; margin-top: 0.8vh; font-size: 2vh; font-style: italic; opacity: 0.92; line-height: 1.4; }
+      #tip small { display: block; margin-top: 0.9vh; font-size: 1.3vh; letter-spacing: 0.3em; opacity: 0.55; text-transform: uppercase; }
+
+      #banner { position: fixed; left: 0; right: 0; top: 30vh; text-align: center; pointer-events: none; font-size: 8.4vh; letter-spacing: 0.26em; text-transform: uppercase; color: #f4dca6; text-shadow: 0 0 3vh rgba(255, 90, 60, 0.7), 0 0.4vh 1.6vh #000; opacity: 0; }
+      #banner.on { animation: banner 3s ease-out forwards; }
+      #banner small { display: block; font-size: 2.2vh; letter-spacing: 0.5em; margin-top: 1.2vh; opacity: 0.8; }
+      @keyframes banner { 0% { opacity: 0; transform: scale(1.2); } 12% { opacity: 1; transform: scale(1); } 78% { opacity: 1; } 100% { opacity: 0; } }
+      #calls { position: fixed; left: 50%; top: 22vh; transform: translateX(-50%); pointer-events: none; text-align: center; }
+      .call { font-size: 4vh; font-style: italic; letter-spacing: 0.14em; text-transform: uppercase; color: var(--col, #ffd98a); text-shadow: 0 0 2vh var(--col, #ffd98a), 0 0.3vh 1vh #000; animation: call 1.2s ease-out forwards; }
+      @keyframes call { 0% { transform: scale(0.6); opacity: 0; } 12% { transform: scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1) translateY(-3vh); opacity: 0; } }
+
+      .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; background: radial-gradient(ellipse at center, rgba(14, 4, 12, 0.6) 0, rgba(6, 2, 8, 0.94) 100%); z-index: 5; text-shadow: 0 0.3vh 1.4vh #000; }
+      .screen.on { display: flex; }
+      .screen h1 { margin: 0; font-weight: normal; font-size: 10vh; letter-spacing: 0.2em; text-transform: uppercase; color: #f4dca6; text-shadow: 0 0 4vh rgba(255, 70, 50, 0.55), 0 0.4vh 1.6vh #000; }
+      .screen p { margin: 1.6vh 0 0; font-size: 2.2vh; letter-spacing: 0.08em; font-style: italic; opacity: 0.85; max-width: 76vh; line-height: 1.5; }
+      .screen .keys { margin-top: 3.4vh; font-size: 1.9vh; letter-spacing: 0.14em; line-height: 2.1; }
+      .screen .keys b { color: #ffd98a; font-weight: normal; display: inline-block; min-width: 11vh; text-align: right; margin-right: 1.4vh; }
+      .go { margin-top: 4.4vh; font-size: 2.6vh; letter-spacing: 0.42em; text-transform: uppercase; color: #fff6dc; animation: breathe 2.4s ease-in-out infinite; cursor: pointer; }
+      @keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+      #sum { margin-top: 2.6vh; font-size: 2.6vh; letter-spacing: 0.14em; line-height: 1.7; }
+      #sumitems { margin-top: 2vh; display: flex; flex-wrap: wrap; gap: 0.8vh; justify-content: center; max-width: 70vh; }
+      #sumitems .ic { width: 4.4vh; height: 4.4vh; }
+    </style>
+  </head>
+  <body class="menu">
+    <div id="view"></div>
+    <div id="vig"></div>
+    <div id="hurt"></div>
+
+    <div id="top"><div id="hearts"></div><div id="moon" title="Moon charges. Q or F: leave a sparkle that breaks cracked walls and rocks."></div><div id="stats"></div></div>
+    <div id="fl"><b id="flname"></b><i id="flsub"></i></div>
+    <div id="mm"><canvas id="mmc" width="200" height="200"></canvas></div>
+    <div id="lb">
+      <div id="act"><div class="ic" id="acticon"><b></b></div><div><div class="nm" id="actname"></div><div class="cg" id="actcg"></div><div class="k">Space</div></div></div>
+      <div id="items"></div><div id="sins"></div>
+    </div>
+    <div id="boss"><b id="bossname"></b><div id="bossbar"><div id="bosshp"></div></div></div>
+    <div id="tip"><b></b><span></span><small>Walk into one to take it. The others are lost.</small></div>
+    <div id="calls"></div>
+    <div id="banner"></div>
+    <div id="fade"></div><div id="mode"></div>
+
+    <div id="title" class="screen on">
+      <h1>Dante</h1>
+      <p>Nine circles down, and a guardian at the bottom of each. Every room you clear makes your spells stronger. Every choice is one you cannot take back. Some walls are not quite walls. Beat the ninth circle on Hard, and something above will open.</p>
+      <div class="keys">
+        <div><b>WASD</b>move</div>
+        <div><b>Mouse</b>aim; hold the left button to shoot</div>
+        <div><b>Arrow keys</b>shoot in a direction</div>
+        <div><b>Space / E</b>your active spell, once it has charged</div>
+        <div><b>Q / F</b>leave a moon sparkle: breaks cracked walls and rocks</div>
+        <div><b>P</b>pause</div>
+      </div>
+      <div><span class="opt" id="normal">Normal</span><span class="opt" id="hardbtn">Hard</span><span class="opt heaven" id="paradisobtn" style="display:none">Paradiso</span></div>
+      <div class="go" id="begin">Click to descend</div>
+    </div>
+    <div id="pause" class="screen"><h1 style="font-size: 7vh">Paused</h1><div class="go" id="resume">Click to continue</div></div>
+    <div id="dead" class="screen"><h1 style="font-size: 8vh">You are eaten</h1><div id="sum"></div><div id="sumitems"></div><div class="go" id="again">Click to descend again</div></div>
+    <div id="win" class="screen"><h1 style="font-size: 7vh" id="wintitle"></h1><p id="wintext"></p><div id="sum2"></div><div id="sumitems2"></div><div class="go" id="ascend" style="display:none">Climb the stair</div><div class="go" id="again2">Click to descend again</div></div>
+
+    <script type="module" src="./src/depths/main.js"></script>
+  </body>
+</html>
