@@ -2,11 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0507" />
     <title>Dante</title>
     <link rel="icon" href="data:," />
     <style>
-      html, body { margin: 0; height: 100%; background: #0a0507; overflow: hidden; user-select: none; -webkit-user-select: none; }
+      html, body { margin: 0; height: 100%; background: #0a0507; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
       body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; color: #f1d9a4; cursor: crosshair; }
       #view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
       #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(8, 2, 6, 0.78) 100%); }
@@ -91,6 +92,26 @@
       #sum { margin-top: 2.6vh; font-size: 2.6vh; letter-spacing: 0.14em; line-height: 1.7; }
       #sumitems { margin-top: 2vh; display: flex; flex-wrap: wrap; gap: 0.8vh; justify-content: center; max-width: 70vh; }
       #sumitems .ic { width: 4.4vh; height: 4.4vh; }
+
+      /* ── touch controls ── */
+      #touch, #rotate { display: none; }
+      body.touch #touch { display: block; } body.menu #touch { display: none; } body.touch .keys { display: none; } body.touch #act { position: fixed; left: 36vh; bottom: 3vh; margin: 0; transform: scale(0.85); transform-origin: bottom left; } body.touch #act .k { display: none; }
+      body.touch { cursor: default; }
+      .tpad { position: fixed; bottom: calc(3vh + env(safe-area-inset-bottom)); width: 30vh; height: 30vh; max-width: 38vw; max-height: 38vw; border-radius: 50%; background: radial-gradient(circle, rgba(241, 217, 164, 0.1), rgba(241, 217, 164, 0.04) 70%); border: 0.25vh solid rgba(241, 217, 164, 0.35); touch-action: none; z-index: 20; }
+      #padL { left: calc(3vh + env(safe-area-inset-left)); } #padR { right: calc(3vh + env(safe-area-inset-right)); }
+      .tpad::before, .tpad::after { content: ''; position: absolute; background: rgba(241, 217, 164, 0.16); }
+      .tpad::before { left: 50%; top: 8%; bottom: 8%; width: 0.3vh; transform: translateX(-50%); } .tpad::after { top: 50%; left: 8%; right: 8%; height: 0.3vh; transform: translateY(-50%); }
+      .tpad .knob { position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; margin: -19% 0 0 -19%; border-radius: 50%; background: rgba(241, 217, 164, 0.28); border: 0.3vh solid rgba(255, 246, 220, 0.6); z-index: 1; }
+      .tpad.down { background: radial-gradient(circle, rgba(241, 217, 164, 0.2), rgba(241, 217, 164, 0.07) 70%); }
+      .tpad .lb { position: absolute; font-size: 2.2vh; color: rgba(241, 217, 164, 0.5); } .tpad .lb.u { left: 50%; top: 3%; transform: translateX(-50%); } .tpad .lb.d { left: 50%; bottom: 3%; transform: translateX(-50%); } .tpad .lb.l { left: 5%; top: 50%; transform: translateY(-50%); } .tpad .lb.r { right: 5%; top: 50%; transform: translateY(-50%); }
+      .tpad .cap { position: absolute; left: 0; right: 0; bottom: -2.6vh; text-align: center; font-size: 1.5vh; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(241, 217, 164, 0.55); }
+      .tbtn { position: fixed; z-index: 20; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.7vh; letter-spacing: 0.1em; text-transform: uppercase; color: #fff6dc; background: rgba(40, 20, 50, 0.7); border: 0.3vh solid rgba(241, 217, 164, 0.6); touch-action: none; }
+      .tbtn:active { background: rgba(120, 80, 160, 0.8); }
+      #tbAct { right: calc(5vh + env(safe-area-inset-right)); bottom: calc(37vh + env(safe-area-inset-bottom)); width: 12vh; height: 12vh; }
+      #tbMoon { right: calc(19vh + env(safe-area-inset-right)); bottom: calc(34vh + env(safe-area-inset-bottom)); width: 9.5vh; height: 9.5vh; }
+      #tbPause { right: calc(25vh + env(safe-area-inset-right)); top: calc(2.4vh + env(safe-area-inset-top)); width: 6vh; height: 6vh; font-size: 2.2vh; }
+      #bootfail { position: fixed; left: 0; right: 0; top: 0; z-index: 100; padding: 2vh 3vh; background: #3a0a10; color: #ffd8c8; font: 2vh/1.4 sans-serif; display: none; }
+      @media (orientation: portrait) { body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 90; background: rgba(8, 3, 8, 0.94); color: #f4dca6; align-items: center; justify-content: center; text-align: center; font-size: 3.2vw; letter-spacing: 0.2em; text-transform: uppercase; padding: 10vw; } }
     </style>
   </head>
   <body class="menu">
@@ -129,6 +150,21 @@
     <div id="dead" class="screen"><h1 style="font-size: 8vh">You are eaten</h1><div id="sum"></div><div id="sumitems"></div><div class="go" id="again">Click to descend again</div></div>
     <div id="win" class="screen"><h1 style="font-size: 7vh" id="wintitle"></h1><p id="wintext"></p><div id="sum2"></div><div id="sumitems2"></div><div class="go" id="ascend" style="display:none">Climb the stair</div><div class="go" id="again2">Click to descend again</div></div>
 
+    <div id="touch">
+      <div class="tpad" id="padL"><span class="lb u">▲</span><span class="lb d">▼</span><span class="lb l">◀</span><span class="lb r">▶</span><div class="knob"></div><div class="cap">Move</div></div>
+      <div class="tpad" id="padR"><span class="lb u">▲</span><span class="lb d">▼</span><span class="lb l">◀</span><span class="lb r">▶</span><div class="knob"></div><div class="cap">Shoot</div></div>
+      <div class="tbtn" id="tbAct">Spell</div><div class="tbtn" id="tbMoon">Moon</div><div class="tbtn" id="tbPause">❚❚</div>
+    </div>
+    <div id="rotate">Turn your phone sideways to play</div>
+    <div id="bootfail"></div>
+    <script>
+      // if the game script never starts, say why instead of leaving dead buttons
+      (function () {
+        var box = function () { return document.getElementById('bootfail'); }, show = function (m) { var b = box(); if (b && !window.__danteBoot) { b.style.display = 'block'; b.textContent = m; } };
+        window.addEventListener('error', function (e) { show('Dante could not start: ' + (e.message || 'a script failed to load') + '. If you host this yourself, publish the built "dist" folder (npm run build), not the source files.'); });
+        setTimeout(function () { show('Dante has not started. If you host this yourself, publish the built "dist" folder (npm run build), not the source files. Open the browser console for details.'); }, 5000);
+      })();
+    </script>
     <script type="module" src="./src/depths/main.js"></script>
   </body>
 </html>

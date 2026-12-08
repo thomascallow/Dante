@@ -26,7 +26,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
 $('view').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#120a08'); scene.fog = new THREE.FogExp2('#120a08', 0.012);
-const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 300);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 400), CAM_PITCH = THREE.MathUtils.degToRad(86), CAM_AT = new THREE.Vector3(0, 0, 0.5);
 const air = createAir(), U = air.uniforms;
 U.uHaze.value.set(0.06, 0.03, 0.04); U.uHazeSun.value.set(0.12, 0.05, 0.05); U.uSunCol.value.set(0.9, 0.55, 0.45); U.uSkyCol.value.set(0.3, 0.2, 0.3); U.uAirK.value = 0.002; U.uWind.value.set(0.05, 0.02, 0.1, 0);
 const fx = createFx(air); scene.add(fx.group);
@@ -36,8 +36,9 @@ const corner = [[-13, -6], [13, -6], [-13, 6], [13, 6]].map(([x, z]) => { const 
 
 function fitCamera() {
   renderer.setSize(innerWidth, innerHeight); const asp = innerWidth / innerHeight; camera.aspect = asp; camera.updateProjectionMatrix();
-  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), dist = Math.max(27 / (2 * tv), 43 / (asp * 2 * tv));
-  camBase.set(0, dist * 0.9, dist * 0.46 + 1.5);
+  // looking almost straight down: the whole room (32 by 19 plus its walls) always fits, on a wide screen or a phone
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), dist = Math.max(23 / (2 * tv), 37.5 / (asp * 2 * tv));
+  camBase.set(0, CAM_AT.y + dist * Math.sin(CAM_PITCH), CAM_AT.z + dist * Math.cos(CAM_PITCH)); scene.fog.density = 0.4 / dist;
 }
 const camBase = new THREE.Vector3(); addEventListener('resize', fitCamera); fitCamera();
 
@@ -59,7 +60,7 @@ const blood = new THREE.InstancedMesh(bloodGeo, new THREE.MeshBasicMaterial({ ma
 blood.frustumCulled = false; blood.count = 0; scene.add(blood); blood.setColorAt(0, new THREE.Color());
 
 // ───────────────────────── the wizard ─────────────────────────
-await preloadModels();
+try { await preloadModels(); } catch (err) { console.warn('[models]', err); }
 const wz = createWizardModel() || createWizard(), wiz = wz.group; scene.add(wiz); wiz.userData.orb = wz.orb; wiz.userData.light = wz.light;
 const look = () => wz.setLook({ owned: P.owned, sins: P.st.sins, active: P.active, realm: S.realm });
 const reticle = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.42, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd0a0').multiplyScalar(1.6), transparent: true, opacity: 0.55, depthWrite: false })); reticle.rotation.x = -Math.PI / 2; reticle.position.y = 0.06; scene.add(reticle);
@@ -499,7 +500,7 @@ function updatePlayer(dt) {
   if (shooting && S.fireCd <= 0 && S.state === 'play') { fire(dx, dz); S.fireCd = 1 / (st.tears * (P.frenzyT > 0 ? 1.45 : 1)); }
   let df = Math.atan2(dx, dz) - P.face; df = Math.atan2(Math.sin(df), Math.cos(df)); P.face += df * Math.min(1, dt * 18);
   wiz.position.set(P.x, 0, P.z); wiz.rotation.y = P.face; wiz.visible = P.inv > 0 ? Math.floor(S.t * 20) % 2 === 0 || P.inv < 0.2 : true;
-  reticle.position.set(ax, 0.06, az); reticle.scale.setScalar(1 + Math.sin(S.t * 6) * 0.08);
+  reticle.visible = !document.body.classList.contains('touch'); reticle.position.set(ax, 0.06, az); reticle.scale.setScalar(1 + Math.sin(S.t * 6) * 0.08);
   P.orb.lerp(_c.set('#ffb060'), dt * 0.5); wiz.userData.orb.material.color.copy(P.orb).multiplyScalar(2.4); wiz.userData.light.color.copy(P.orb); wiz.userData.light.intensity = 80 + Math.sin(S.t * 11) * 14;
   look(); wz.update(dt, { speed: Math.hypot(P.vx, P.vz), t: S.t, face: P.face, ready: !!P.active && P.charge >= need(), charge: P.active ? Math.min(1, P.charge / need()) : 0, activeCol: P.active ? rgb(P.active.col, 1.8) : [1, 1, 1], emit: EMIT });
 }
@@ -618,6 +619,27 @@ for (const [id, fn] of [['normal', () => setMode(false)], ['hardbtn', () => setM
 $('begin').onclick = (e) => { e.stopPropagation(); begin(); }; $('title').onclick = () => begin(); $('ascend').onclick = ascend;
 $('again').onclick = $('again2').onclick = () => { location.hash = S.realm === 'paradiso' ? '#gop' : '#go'; location.reload(); };
 $('resume').onclick = () => { if (S.state === 'pause') { S.state = 'play'; $('pause').classList.remove('on'); } };
+// ── touch: on a phone or tablet the two pads and the buttons drive the same inputs as the keyboard ──
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+function touchControls() {
+  document.body.classList.add('touch'); $('begin').textContent = 'Tap to descend'; $('resume').textContent = 'Tap to continue'; $('again').textContent = 'Tap to descend again';
+  const pad = (el, codes) => { // codes: up, down, left, right
+    let id = null; const knob = el.querySelector('.knob'), cur = new Set();
+    const set = (up, down, left, right) => { for (const [c, on] of [[codes[0], up], [codes[1], down], [codes[2], left], [codes[3], right]]) keys[c] = on; };
+    const read = (e) => { const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), m = Math.hypot(dx, dy), R = r.width / 2;
+      if (m < R * 0.22) { set(false, false, false, false); knob.style.transform = 'translate(0,0)'; return; }
+      const a = Math.atan2(dy, dx), x = Math.cos(a), y = Math.sin(a), t = 0.38; set(y < -t, y > t, x < -t, x > t); const k = Math.min(m, R * 0.55); knob.style.transform = `translate(${x * k}px,${y * k}px)`; };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch (_) {} el.classList.add('down'); read(e); });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId === id) { e.preventDefault(); read(e); } });
+    const end = (e) => { if (e.pointerId !== id) return; id = null; el.classList.remove('down'); set(false, false, false, false); knob.style.transform = 'translate(0,0)'; };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  };
+  pad($('padL'), ['KeyW', 'KeyS', 'KeyA', 'KeyD']); pad($('padR'), ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+  for (const [id, code] of [['tbAct', 'KeyE'], ['tbMoon', 'KeyQ'], ['tbPause', 'KeyP']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.state === 'play' || code === 'KeyP') keyPress(code); });
+  addEventListener('blur', () => { for (const c of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) keys[c] = false; });
+}
+if (isTouch) touchControls(); else addEventListener('touchstart', () => { if (!document.body.classList.contains('touch')) touchControls(); }, { once: true, passive: true });
+$('begin').textContent = isTouch ? 'Tap to descend' : 'Click to descend'; window.__danteBoot = true; document.getElementById('bootfail').style.display = 'none';
 if (location.hash === '#go') setTimeout(begin, 50); if (location.hash === '#gop') setTimeout(() => begin({ realm: 'paradiso' }), 50);
 
 function simulate(dt) {
@@ -636,7 +658,7 @@ function frame(now) {
   if (S.state === 'title') { fleshTime.value += rdt; U.uNow.value += rdt; }
   if (S.state !== 'pause') { updateRings(dt); fx.update(dt); }
   hud(); S.shake = Math.max(0, S.shake - rdt * 2.4); const s = S.shake ** 1.5;
-  camera.position.set(camBase.x + rs(s) * 0.7, camBase.y + rs(s) * 0.4, camBase.z + rs(s) * 0.7); if (S.closeup) { const c = S.closeup; camera.position.set(P.x + Math.sin(c.az) * c.d, c.h, P.z + Math.cos(c.az) * c.d); camera.lookAt(P.x, c.y ?? 2.3, P.z); } else camera.lookAt(0, 0, 1.2); if (S.dungeon && S.dungeon.F.warp && S.room && S.room.type !== 'purgatory') camera.rotation.z += Math.sin(S.t * 0.35) * 0.03; renderer.render(scene, camera);
+  camera.position.set(camBase.x + rs(s) * 0.7, camBase.y + rs(s) * 0.4, camBase.z + rs(s) * 0.7); if (S.closeup) { const c = S.closeup; camera.position.set(P.x + Math.sin(c.az) * c.d, c.h, P.z + Math.cos(c.az) * c.d); camera.lookAt(P.x, c.y ?? 2.3, P.z); } else camera.lookAt(CAM_AT); if (S.dungeon && S.dungeon.F.warp && S.room && S.room.type !== 'purgatory') camera.rotation.z += Math.sin(S.t * 0.35) * 0.03; renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(frame);
 
