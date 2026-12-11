@@ -34,7 +34,7 @@ export function genFloor(n, rng, realm = 'inferno') {
     if (!list.some((r) => r.secret) && cand.length) { const r = cand[(rng() * cand.length) | 0], s = sides(r); if (s.length) r.secret = { side: s[(rng() * s.length) | 0], hp: 30, open: false }; }
   }
   // one elite a floor, in a combat room of its own: it drops a devil item in hell and an angel's in heaven
-  { const ec = list.filter((r) => r.type === 'combat'); if (ec.length) ec[(rng() * ec.length) | 0].elite = true; }
+  for (const r of list) if (r.type === 'combat' && r.dist > 1 && rng() < 0.075) r.elite = true; // a rare encounter: one combat room in twenty, never beside the start
   return { rooms: cells, list, start, boss, F, realm };
 }
 

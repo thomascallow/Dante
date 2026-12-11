@@ -86,10 +86,11 @@ export const PENANCE = { id: 'penance', name: 'Penance', desc: 'A heart, given b
 export const ALL = [...PASSIVES, ...ACTIVES, ...DEVIL, ...HEAVEN, PENANCE];
 export const byId = Object.fromEntries(ALL.map((i) => [i.id, i]));
 
+export const gate = { locked: () => false }; // set by the game: items still locked behind a goal are never offered
 // three different things you do not own yet (an active you carry counts as owned; passives that stack are still offered once)
 export function offer(rng, owned, n = 3, { activeChance = 0.28 } = {}) {
   const have = new Set(owned), out = [];
-  const pool = (list) => list.filter((i) => !have.has(i.id) && !out.includes(i));
+  const pool = (list) => list.filter((i) => !have.has(i.id) && !out.includes(i) && !gate.locked(i.id));
   while (out.length < n) {
     const wantActive = rng() < activeChance && !out.some((i) => i.active), list = pool(wantActive ? ACTIVES : PASSIVES);
     const src = list.length ? list : pool(ALL); if (!src.length) break;
@@ -104,4 +105,4 @@ export function recompute(ids, sins, old) {
   const have = new Set(st.sins); for (const k of sins) if (!have.has(k)) { SINS[k].apply(st); st.sins.push(k); have.add(k); }
   st.hp = old ? Math.min(st.maxHp, Math.max(1, old.hp)) : st.hp; return st;
 }
-export function offerFrom(rng, list, owned, n = 3) { const have = new Set(owned), pool = list.filter((i) => !have.has(i.id)), out = []; while (out.length < n && pool.length) out.push(pool.splice((rng() * pool.length) | 0, 1)[0]); return out; }
+export function offerFrom(rng, list, owned, n = 3) { const have = new Set(owned), pool = list.filter((i) => !have.has(i.id) && !gate.locked(i.id)), out = []; while (out.length < n && pool.length) out.push(pool.splice((rng() * pool.length) | 0, 1)[0]); return out; }

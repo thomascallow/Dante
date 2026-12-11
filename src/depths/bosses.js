@@ -153,7 +153,7 @@ function massAI(e, dt, C) {
 export function childDied(owner, child) { if (owner.dead) return; owner.regrow.push({ t: 9, slot: child.slot }); }
 
 const SHAPES = { gorge, choir, worm, mass };
-// the same four fight-shapes, dressed as nine guardians of hell and nine distorted angels
+// the same four fight-shapes, dressed as nine guardians of hell and nine corrupted angels
 export function makeBoss(v, C, hpScale = 1) {
   const e = SHAPES[v.key](C); e.hp = e.max = Math.round(e.hp * (v.hp || 1) * hpScale); e.name = v.name; e.sub = v.sub; e.variant = v.key; e.guardian = v.id; e.fitBase = e.r;
   if (v.tint) { const t = new THREE.Color().setRGB(...v.tint); e.mesh.traverse((o) => { if (o.isMesh && o.material.userData.base && o.material.color) o.material.color.multiply(t); }); }

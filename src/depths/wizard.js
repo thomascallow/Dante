@@ -135,15 +135,15 @@ export function createWizard() {
 
   // ── what he wears ──
   function clearGear() { for (const k in A) { const a = A[k]; if (!a || !a.children) continue; for (let i = a.children.length - 1; i >= 0; i--) if (a.children[i].userData.gear) a.remove(a.children[i]); } for (const b of [A.bootL, A.bootR, A.handL, A.handR]) for (let i = b.children.length - 1; i >= 0; i--) if (b.children[i].userData.gear) b.remove(b.children[i]); }
-  W.setLook = ({ owned = [], sins = [], active = null, realm = 'inferno' }) => {
-    const key = owned.join() + '|' + sins.join() + '|' + (active ? active.id : '') + '|' + realm; if (key === W.lookKey) return; W.lookKey = key;
+  W.setLook = ({ owned = [], sins = [], active = null, realm = 'inferno', skin = null }) => {
+    const key = owned.join() + '|' + sins.join() + '|' + (active ? active.id : '') + '|' + realm + '|' + (skin ? skin.cloak : ''); if (key === W.lookKey) return; W.lookKey = key;
     clearGear(); W.ups = []; const counts = {}; for (const id of owned) counts[id] = (counts[id] || 0) + 1;
     for (const id in counts) if (GEAR[id]) GEAR[id](A, counts[id], W.ups);
     for (const s of sins) if (GEAR[s]) GEAR[s](A, 1, W.ups);
     const dev = owned.filter((id) => ['pactblood', 'infchoir', 'judas', 'imps', 'maw', 'mephisto', 'brand'].includes(id)).length + sins.filter((s) => ['wrath', 'violence', 'heresy', 'lust'].includes(s)).length * 0.5;
     const hv = owned.filter((id) => ['halo', 'grace', 'beatific', 'wings', 'virtue', 'seraph', 'mercy'].includes(id)).length + (realm === 'paradiso' ? 1 : 0);
     // the cloak and trim take on what he is becoming
-    const cloakC = PURPLE.clone(), trimC = TRIM.clone(), hatC = PURPLE.clone();
+    const cloakC = skin ? new THREE.Color(skin.cloak) : PURPLE.clone(), trimC = skin ? new THREE.Color(skin.trim) : TRIM.clone(), hatC = cloakC.clone();
     if (hv) { cloakC.lerp(new THREE.Color('#8a78c4'), Math.min(0.7, hv * 0.25)); hatC.copy(cloakC); trimC.lerp(new THREE.Color('#fff4d0'), Math.min(1, hv * 0.4)); }
     if (dev) { cloakC.lerp(new THREE.Color('#3a0a18'), Math.min(0.85, dev * 0.28)); hatC.lerp(new THREE.Color('#2a0612'), Math.min(0.85, dev * 0.28)); trimC.lerp(new THREE.Color('#d02030'), Math.min(0.8, dev * 0.3)); }
     const tints = { limbo: '#3e3e4c', gluttony: '#34441c', violence: '#4a0810', treachery: '#2c5078', lust: '#601e4c', greed: '#4a3a0c' };

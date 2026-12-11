@@ -112,6 +112,26 @@
       #tbPause { right: calc(25vh + env(safe-area-inset-right)); top: calc(2.4vh + env(safe-area-inset-top)); width: 6vh; height: 6vh; font-size: 2.2vh; }
       #bootfail { position: fixed; left: 0; right: 0; top: 0; z-index: 100; padding: 2vh 3vh; background: #3a0a10; color: #ffd8c8; font: 2vh/1.4 sans-serif; display: none; }
       @media (orientation: portrait) { body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 90; background: rgba(8, 3, 8, 0.94); color: #f4dca6; align-items: center; justify-content: center; text-align: center; font-size: 3.2vw; letter-spacing: 0.2em; text-transform: uppercase; padding: 10vw; } }
+
+      #sum { margin-top: 1.6vh !important; font-size: 2.3vh !important; }
+      #sumdet { margin-top: 1.4vh; font-size: 1.7vh; letter-spacing: 0.1em; line-height: 1.7; color: #cdbfc0; max-width: 80vh; }
+      #sumdet b { color: #ffd98a; font-weight: normal; }
+      #sumnew { margin-top: 1vh; font-size: 1.8vh; letter-spacing: 0.14em; color: #8affb0; }
+      #dead .go { margin-top: 2.4vh; }
+      #meta { background: #0a0507 !important; overflow-y: auto; justify-content: flex-start; padding: 4vh 3vh; z-index: 60; }
+      #metabody { width: min(110vh, 94vw); text-align: left; }
+      #metabody h3 { font-weight: normal; letter-spacing: 0.3em; text-transform: uppercase; font-size: 1.8vh; color: #ffd98a; margin: 2.4vh 0 1vh; }
+      .lg { display: grid; grid-template-columns: repeat(auto-fill, minmax(17vh, 1fr)); gap: 1vh; }
+      .lc { border: 0.15vh solid #4a3a40; padding: 1vh; font-size: 1.4vh; letter-spacing: 0.06em; display: flex; gap: 1vh; align-items: center; min-height: 6vh; }
+      .lc .ic { width: 4.4vh; height: 4.4vh; flex: none; }
+      .lc.unseen .ic { filter: brightness(0) opacity(0.5); } .lc.unseen { opacity: 0.6; }
+      .lc.locked { opacity: 0.45; filter: grayscale(1); }
+      .lc small { display: block; opacity: 0.8; font-size: 1.15vh; margin-top: 0.3vh; line-height: 1.3; }
+      .lc.skin { cursor: pointer; } .lc.skin.on { border-color: #ffd98a; }
+      .sw { width: 4.4vh; height: 4.4vh; border-radius: 50%; flex: none; border: 0.3vh solid; }
+      #contbtn { border-color: #8affb0; color: #8affb0; }
+      #sphpick { margin-top: 0.8vh; }
+      .chip { display: inline-block; margin: 0.4vh; padding: 0.5vh 1.1vh; border: 0.15vh solid #6a7a90; font-size: 1.4vh; cursor: pointer; } .chip.on { border-color: #cfe4ff; color: #fff; background: rgba(207,228,255,0.12); } .chip.lock { opacity: 0.4; cursor: default; }
     </style>
   </head>
   <body class="menu">
@@ -144,10 +164,12 @@
         <div><b>P</b>pause</div>
       </div>
       <div><span class="opt" id="normal">Normal</span><span class="opt" id="hardbtn">Hard</span><span class="opt heaven" id="paradisobtn" style="display:none">Paradiso</span></div>
+      <div><span class="opt" id="contbtn" style="display:none">Continue run</span><span class="opt" id="logbtn">Log</span><span class="opt" id="unlbtn">Unlocks</span></div>
       <div class="go" id="begin">Click to descend</div>
     </div>
+    <div id="meta" class="screen"><div id="metatabs"><span class="opt on" id="tablog">Log</span><span class="opt" id="tabunl">Unlocks</span></div><div id="metabody"></div><div class="go" id="metaclose" style="margin-top:2vh;font-size:2.2vh">Back</div></div>
     <div id="pause" class="screen"><h1 style="font-size: 7vh">Paused</h1><div class="go" id="resume">Click to continue</div></div>
-    <div id="dead" class="screen"><h1 style="font-size: 8vh">You are eaten</h1><div id="sum"></div><div id="sumitems"></div><div class="go" id="again">Click to descend again</div></div>
+    <div id="dead" class="screen"><h1 style="font-size: 7vh">You are eaten</h1><div id="sum"></div><div id="sumitems"></div><div id="sumdet"></div><div id="sumnew"></div><div class="go" id="again">Click to descend again</div></div>
     <div id="win" class="screen"><h1 style="font-size: 7vh" id="wintitle"></h1><p id="wintext"></p><div id="sum2"></div><div id="sumitems2"></div><div class="go" id="ascend" style="display:none">Climb the stair</div><div class="go" id="again2">Click to descend again</div></div>
 
     <div id="touch">
