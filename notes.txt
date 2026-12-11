@@ -1,0 +1,9 @@
+Dante batch 3: eyes removed from gaper, pooter, host, fatty, tumour and Charon.
+monster_charger is unchanged and still has eyes.
+
+- No eye meshes, eye sockets or eye_glow material on these six. Bones eye_1 and eye_2 are still in the
+  files (empty; tumour keeps eye_1) so lookups do not fail. Do not require eye_glow on them.
+- Clips, lengths, sockets and attack timings are unchanged (see attack_timings.txt in batch 2).
+- boss_charon now has three materials: tint_main, tint_trim, glow. His glowing eyes are gone, so the
+  rage and death clips no longer show eye changes; the beard, hood and lantern carry the mood.
+- gaper tear streaks removed with the eyes.
